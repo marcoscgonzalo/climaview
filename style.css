@@ -1,0 +1,637 @@
+/* ClimaView Hash: estilos
+   Mobile-first: as regras base valem para o celular e só as telas maiores recebem ajustes extras. */
+
+/* ---------- Temas ----------
+   Todas as cores vivem em variáveis. Assim o modo escuro só troca os valores
+   e o restante do CSS não precisa saber qual tema está ativo. */
+:root {
+  color-scheme: light;
+  --color-bg: #f4f6fa;
+  --color-surface: #ffffff;
+  --color-text: #1b2430;
+  --color-text-muted: #5a6678;
+  --color-border: #dde3ec;
+  /* Borda de campos de formulário: precisa de contraste de pelo menos 3:1 para o campo ser
+     percebido. A borda suave acima serve só para separar cartões, que é decoração. */
+  --color-border-strong: #7d8a9e;
+  --color-accent: #1d63ed;
+  --color-on-accent: #ffffff;
+  --color-accent-soft: #e6eefd;
+  --color-error: #c62828;
+  --color-error-soft: #fdecea;
+}
+
+/* O script define data-theme="dark" no <html>. Sem JavaScript fica o tema claro,
+   o que é um padrão seguro: evitamos duplicar todas as variáveis só para esse caso raro. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-bg: #0e1522;
+  --color-surface: #182233;
+  --color-text: #e8edf5;
+  --color-text-muted: #9aa7bb;
+  --color-border: #2a374d;
+  --color-border-strong: #66779a;
+  --color-accent: #6aa2ff;
+  --color-on-accent: #0b1220;
+  --color-accent-soft: #1f2f4d;
+  --color-error: #ff8a80;
+  --color-error-soft: #3a1f26;
+}
+
+:root {
+  --radius: 16px;
+  --space: 1rem;
+  --font-stack: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+/* ---------- Base ---------- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-stack);
+  line-height: 1.4;
+}
+
+/* Texto só para leitores de tela: some da vista, mas continua na árvore de acessibilidade */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Sem isto, qualquer regra com "display" (flex, grid) vence o atributo hidden do HTML
+   e o elemento continuaria aparecendo mesmo escondido pelo script. */
+[hidden] {
+  display: none !important;
+}
+
+/* Foco bem visível para quem navega só pelo teclado */
+:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* ---------- Estrutura da página ---------- */
+.app {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: var(--space);
+}
+
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space);
+}
+
+.app-title {
+  margin: 0;
+  font-size: 1.5rem;
+}
+
+.app-title-accent {
+  color: var(--color-accent);
+}
+
+main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space);
+}
+
+/* ---------- Botões e campos ---------- */
+.icon-button,
+.favorite-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;  /* 44px é o tamanho mínimo confortável para tocar com o dedo */
+  height: 44px;
+  border: 1px solid var(--color-border);
+  border-radius: 50%;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 1.25rem;
+  cursor: pointer;
+}
+
+.favorite-button {
+  border-color: transparent;
+  background: transparent;
+  color: var(--color-accent);
+  font-size: 1.5rem;
+}
+
+.icon-button:hover,
+.favorite-button:hover {
+  background: var(--color-accent-soft);
+}
+
+.button {
+  min-height: 44px;
+  padding: 0 1.25rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.button:hover {
+  filter: brightness(1.08);
+}
+
+.search {
+  /* A lista de sugestões é posicionada em relação a este bloco, logo abaixo do campo */
+  position: relative;
+  display: flex;
+  gap: 0.5rem;
+}
+
+.search-input {
+  flex: 1;
+  min-width: 0; /* sem isso o campo não encolhe em telas estreitas */
+  min-height: 44px;
+  padding: 0 1rem;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.search-input::placeholder {
+  color: var(--color-text-muted);
+}
+
+/* ---------- Lista de sugestões da busca ---------- */
+.search-popup {
+  position: absolute;
+  top: calc(100% + 0.35rem);
+  left: 0;
+  right: 0;
+  z-index: 10; /* precisa ficar por cima dos cartões que vêm depois no HTML */
+  border: 1px solid var(--color-border-strong);
+  border-radius: 12px;
+  background: var(--color-surface);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+}
+
+.search-message {
+  margin: 0;
+  padding: 0.85rem 1rem;
+  color: var(--color-text-muted);
+}
+
+.search-results {
+  max-height: 18rem; /* com muitas cidades a lista rola, em vez de cobrir a página inteira */
+  margin: 0;
+  padding: 0.25rem;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.search-result {
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.search-result:hover {
+  background: var(--color-accent-soft);
+}
+
+/* A opção escolhida pelo teclado ganha contorno, não só cor, para não depender de enxergar cores */
+.search-result.is-active {
+  background: var(--color-accent-soft);
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}
+
+.search-result-name {
+  display: block;
+  font-weight: 600;
+}
+
+.search-result-region {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+}
+
+/* ---------- Cartões ---------- */
+.card {
+  padding: var(--space);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+}
+
+.section-title {
+  margin: 0 0 0.75rem;
+  font-size: 1rem;
+  color: var(--color-text-muted);
+}
+
+/* ---------- Clima atual ---------- */
+.current-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.city-name {
+  margin: 0;
+  font-size: 1.5rem;
+}
+
+.city-region,
+.local-time {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+}
+
+.current-main {
+  margin: 0.75rem 0 1rem;
+}
+
+.current-temp {
+  margin: 0;
+  font-size: 3.5rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.current-condition {
+  margin: 0.4rem 0 0;
+  font-size: 1.1rem;
+}
+
+/* Antes de a hora chegar da API o parágrafo fica vazio, e vazio não deve ocupar espaço */
+.local-time:empty {
+  display: none;
+}
+
+/* ---------- Estados do cartão: carregando e erro ---------- */
+.status {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 1rem 0 0;
+  color: var(--color-text-muted);
+}
+
+.spinner {
+  flex: none;
+  width: 1.1rem;
+  height: 1.1rem;
+  border: 3px solid var(--color-border-strong);
+  border-top-color: var(--color-accent);
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Quem pediu menos movimento no sistema vê o círculo parado; o texto ao lado já informa */
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+  }
+}
+
+.error-box {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin-top: 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--color-error);
+  border-radius: 12px;
+  background: var(--color-error-soft);
+}
+
+.error-message {
+  margin: 0;
+}
+
+/* Aviso de dado antigo: informa sem o alarme do vermelho, porque há algo para mostrar */
+.stale-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--color-accent);
+  border-radius: 12px;
+  background: var(--color-accent-soft);
+}
+
+.stale-text {
+  margin: 0;
+}
+
+.details {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.75rem;
+  margin: 0;
+}
+
+.detail {
+  padding: 0.6rem 0.75rem;
+  border-radius: 12px;
+  background: var(--color-bg);
+}
+
+.detail dt {
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+}
+
+.detail dd {
+  margin: 0.15rem 0 0;
+  font-weight: 600;
+}
+
+/* ---------- Previsão por hora ---------- */
+.hourly-list {
+  /* Sem um elemento pai posicionado, os textos .visually-hidden (position: absolute) escapam
+     da faixa rolável e alargam a página inteira, criando rolagem horizontal no celular. */
+  position: relative;
+  display: flex;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0 0 0.5rem; /* respiro embaixo para a barra de rolagem não colar no conteúdo */
+  overflow-x: auto;
+  list-style: none;
+}
+
+.hourly-item {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 4.5rem;
+  padding: 0.6rem 0.5rem;
+  border-radius: 12px;
+  background: var(--color-bg);
+  text-align: center;
+}
+
+.hourly-time,
+.hourly-rain {
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+}
+
+.hourly-icon {
+  font-size: 1.5rem;
+}
+
+.hourly-temp {
+  font-weight: 600;
+}
+
+/* ---------- Previsão de 7 dias ---------- */
+.daily-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.daily-item {
+  display: grid;
+  /* Colunas enxutas para a linha caber inteira em telas de 320px */
+  grid-template-columns: 4.75rem 1.75rem 1fr auto;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.6rem 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.daily-item:first-child {
+  border-top: 0;
+}
+
+.daily-icon {
+  font-size: 1.4rem;
+  text-align: center;
+}
+
+.daily-rain {
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+  white-space: nowrap; /* a gota e o número não podem se separar em duas linhas */
+}
+
+.daily-temps {
+  color: var(--color-text-muted);
+  text-align: right;
+}
+
+.daily-temps strong {
+  color: var(--color-text);
+}
+
+/* ---------- Favoritos ---------- */
+.favorites-empty {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.favorites-notice {
+  margin: 0.75rem 0 0;
+  padding: 0.5rem 0.75rem;
+  border-radius: 12px;
+  background: var(--color-accent-soft);
+  font-size: 0.85rem;
+}
+
+.favorites-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* O nome e o "×" formam uma só pílula, mas são dois botões separados */
+.favorite-item {
+  display: flex;
+  max-width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: 22px;
+  background: var(--color-bg);
+}
+
+.chip,
+.chip-alert,
+.chip-remove {
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.chip {
+  min-width: 0; /* deixa nomes compridos quebrarem de linha em vez de alargar a página */
+  padding: 0.25rem 0.5rem 0.25rem 1rem;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+
+.chip-name {
+  display: block;
+  font-weight: 600;
+}
+
+.chip-region {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+}
+
+.chip-alert,
+.chip-remove {
+  flex: 0 0 44px;
+  border-left: 1px solid var(--color-border);
+  font-size: 1.25rem;
+}
+
+.chip:hover,
+.chip-alert:hover:enabled,
+.chip-remove:hover {
+  background: var(--color-accent-soft);
+}
+
+/* O item corta o que passa da borda, então o contorno de foco precisa ficar por dentro */
+.chip:focus-visible,
+.chip-alert:focus-visible,
+.chip-remove:focus-visible {
+  outline-offset: -3px;
+}
+
+/* O sino ligado ganha fundo de destaque; desligado, o ícone é o sino cortado */
+.chip-alert[aria-pressed="true"] {
+  background: var(--color-accent-soft);
+  box-shadow: inset 0 -3px 0 var(--color-accent);
+}
+
+.chip-alert:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+
+.alerts-message,
+.alerts-hint {
+  margin: 0.75rem 0 0;
+  font-size: 0.85rem;
+}
+
+.alerts-hint {
+  color: var(--color-text-muted);
+}
+
+/* ---------- Alerta no cartão ---------- */
+.card-alert {
+  margin-top: 0.75rem;
+}
+
+.alert-button {
+  min-height: 44px;
+  padding: 0 1rem;
+  border: 1px solid var(--color-accent);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.alert-button.is-on {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.alert-button:disabled {
+  border-color: var(--color-border-strong);
+  color: var(--color-text-muted);
+  cursor: default;
+}
+
+.card-alert-feedback {
+  margin: 0.5rem 0 0;
+  padding: 0.6rem 0.75rem;
+  border-radius: 12px;
+  background: var(--color-accent-soft);
+  font-size: 0.9rem;
+}
+
+/* ---------- Rodapé ---------- */
+.app-footer {
+  margin-top: 1.5rem;
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.app-footer a {
+  color: var(--color-accent);
+}
+
+/* ---------- Telas muito estreitas ---------- */
+/* Aqui "Ar (índice europeu)" ocupa duas linhas. Reservar o espaço no quadro vizinho (UV), que
+   aparece antes, evita que o cartão mude de altura quando a qualidade do ar chega. */
+@media (max-width: 359px) {
+  #detail-uv-box dt {
+    min-height: 2.8em;
+  }
+}
+
+/* ---------- Telas maiores ---------- */
+@media (min-width: 600px) {
+  .app {
+    padding: 2rem 1.5rem;
+  }
+
+  .details {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .current-temp {
+    font-size: 4.5rem;
+  }
+}

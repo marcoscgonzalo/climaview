@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Avisa o navegador que a página tem os dois temas, para campos e barras de rolagem acompanharem -->
+  <meta name="color-scheme" content="light dark">
+  <title>ClimaView Hash · Previsão do tempo</title>
+  <link rel="stylesheet" href="style.css">
+  <!-- Instalação como app (RF09). O iPhone ignora os ícones do manifesto e usa o apple-touch-icon. -->
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <meta name="theme-color" content="#1d63ed">
+  <!-- Os scripts ficam no <head>, sem defer, de propósito: o theme.js precisa aplicar o tema antes
+       da primeira pintura da tela, senão a página piscaria em claro antes de virar escura.
+       A ordem importa: o script.js, que dá a partida no app, vem por último. -->
+  <script src="theme.js"></script>
+  <script src="api.js"></script>
+  <script src="storage.js"></script>
+  <script src="render.js"></script>
+  <script src="search.js"></script>
+  <script src="favorites.js"></script>
+  <script src="alerts.js"></script>
+  <script src="script.js"></script>
+</head>
+<body>
+  <div class="app">
+
+    <header class="app-header">
+      <h1 class="app-title">ClimaView <span class="app-title-accent">Hash</span></h1>
+      <button type="button" id="theme-toggle" class="icon-button" aria-pressed="false"
+              title="Alternar entre modo claro e escuro">
+        <span class="visually-hidden">Modo escuro</span>
+        <span id="theme-toggle-icon" aria-hidden="true">🌙</span>
+      </button>
+    </header>
+
+    <main>
+
+      <!-- A busca, o cartão de clima atual, as previsões e os favoritos são preenchidos pelos scripts. -->
+      <div id="search-box" class="search" role="search">
+        <label for="city-search" class="visually-hidden">Buscar cidade</label>
+        <!-- Padrão "combobox" com lista: o campo de texto controla uma lista de opções (cidades).
+             O script mantém aria-expanded e aria-activedescendant em dia para os leitores de tela. -->
+        <input type="search" id="city-search" class="search-input" placeholder="Buscar cidade..."
+               autocomplete="off" role="combobox" aria-expanded="false"
+               aria-controls="city-results" aria-autocomplete="list">
+        <button type="button" id="search-button" class="button">Buscar</button>
+
+        <div id="search-popup" class="search-popup" hidden>
+          <!-- Mensagens (buscando, nenhuma cidade, erro) ficam fora da lista, que só pode conter opções -->
+          <p id="search-message" class="search-message" hidden></p>
+          <!-- tabindex="-1": o Chrome põe áreas com rolagem na ordem do Tab; sem isto a lista seria uma
+               parada extra e o Tab não sairia da busca. As opções são escolhidas pelas setas, no campo. -->
+          <ul id="city-results" class="search-results" role="listbox" aria-label="Cidades encontradas" tabindex="-1" hidden></ul>
+        </div>
+
+        <!-- Texto invisível lido pelo leitor de tela: "8 cidades encontradas", "Buscando...", etc. -->
+        <p id="search-status" class="visually-hidden" role="status"></p>
+      </div>
+
+      <section class="card" aria-labelledby="current-title">
+        <div class="current-header">
+          <div>
+            <!-- tabindex="-1" deixa o script mandar o foco para o título, mas não o põe na ordem do Tab -->
+            <h2 id="current-title" class="city-name" tabindex="-1">São Paulo</h2>
+            <p id="current-region" class="city-region">São Paulo, Brasil</p>
+            <p id="current-local-time" class="local-time"></p>
+          </div>
+          <button type="button" id="favorite-button" class="favorite-button" aria-pressed="false" aria-label="Favoritar São Paulo">
+            <span id="favorite-icon" aria-hidden="true">☆</span>
+          </button>
+        </div>
+
+        <!-- Aviso do primeiro favorito: fica aqui, perto da estrela, para ser visto -->
+        <p id="favorites-notice" class="favorites-notice" hidden></p>
+
+        <!-- Alerta de chuva da cidade do cartão: o texto do botão diz se está ligado ou não -->
+        <div class="card-alert">
+          <button type="button" id="card-alert-button" class="alert-button">🔕 Ativar alerta de chuva</button>
+          <p id="card-alert-feedback" class="card-alert-feedback" hidden></p>
+        </div>
+
+        <!-- Os três blocos abaixo (carregando, erro, conteúdo) se alternam: o script mostra um e esconde os outros. -->
+        <p id="current-status" class="status" role="status">
+          <span class="spinner" aria-hidden="true"></span>
+          Carregando previsão...
+        </p>
+
+        <div id="current-error" class="error-box" role="alert" hidden>
+          <p id="current-error-message" class="error-message">Não foi possível carregar a previsão. Verifique sua conexão e tente de novo.</p>
+          <button type="button" id="retry-button" class="button">Tentar novamente</button>
+        </div>
+
+        <!-- Aparece quando não deu para atualizar e o que está na tela é o último dado salvo -->
+        <div id="stale-notice" class="stale-notice" hidden>
+          <p id="stale-text" class="stale-text"></p>
+          <button type="button" id="refresh-button" class="button">Atualizar</button>
+        </div>
+
+        <div id="current-content" hidden>
+          <div class="current-main">
+            <p id="current-temp" class="current-temp"></p>
+            <p class="current-condition"><span id="current-condition-icon" aria-hidden="true"></span> <span id="current-condition-text"></span></p>
+          </div>
+
+          <dl class="details">
+            <div class="detail"><dt>Sensação térmica</dt><dd id="detail-feels-like"></dd></div>
+            <div class="detail"><dt>Umidade</dt><dd id="detail-humidity"></dd></div>
+            <div class="detail"><dt>Vento</dt><dd id="detail-wind"></dd></div>
+            <div class="detail"><dt>Chance de chuva</dt><dd id="detail-rain-chance"></dd></div>
+            <!-- Estes dois quadros só aparecem quando a API tem o dado para a cidade (RF05) -->
+            <div id="detail-uv-box" class="detail" hidden><dt>Índice UV</dt><dd id="detail-uv"></dd></div>
+            <div id="detail-air-box" class="detail" hidden><dt>Ar (índice europeu)</dt><dd id="detail-air"></dd></div>
+          </dl>
+        </div>
+      </section>
+
+      <!-- As duas previsões começam escondidas: o script as mostra quando os dados chegam. -->
+      <section id="hourly-card" class="card" aria-labelledby="hourly-title" hidden>
+        <h2 id="hourly-title" class="section-title">Próximas horas</h2>
+        <!-- tabindex="0" permite rolar a faixa com as setas do teclado, já que ela tem rolagem horizontal -->
+        <ol id="hourly-list" class="hourly-list" tabindex="0" aria-label="Previsão por hora. Role para o lado para ver mais."></ol>
+      </section>
+
+      <section id="daily-card" class="card" aria-labelledby="daily-title" hidden>
+        <h2 id="daily-title" class="section-title">Próximos 7 dias</h2>
+        <ul id="daily-list" class="daily-list"></ul>
+      </section>
+
+      <section class="card" aria-labelledby="favorites-title">
+        <!-- tabindex="-1": recebe o foco quando o último favorito é removido -->
+        <h2 id="favorites-title" class="section-title" tabindex="-1">Cidades favoritas</h2>
+        <p id="favorites-empty" class="favorites-empty">Nenhuma cidade favorita ainda. Toque na estrela ao lado do nome da cidade para salvar.</p>
+        <ul id="favorites-list" class="favorites-list"></ul>
+        <p id="alerts-message" class="alerts-message" hidden></p>
+        <p id="alerts-hint" class="alerts-hint" hidden></p>
+      </section>
+
+    </main>
+
+    <footer class="app-footer">
+      <!-- A Open-Meteo pede que a fonte dos dados seja citada (licença CC BY 4.0) -->
+      <p>Dados meteorológicos por
+        <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a>
+      </p>
+      <!-- Quem fornece a qualidade do ar também precisa ser citado -->
+      <p>Qualidade do ar: CAMS ENSEMBLE</p>
+    </footer>
+
+  </div>
+</body>
+</html>
