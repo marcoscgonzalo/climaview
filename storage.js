@@ -28,6 +28,17 @@ function writeStorage(key, value) {
   }
 }
 
+// Modo privado, bloqueio ou cota cheia: só tentando escrever dá para saber.
+function canSaveData() {
+  try {
+    localStorage.setItem('climaview-test', '1');
+    localStorage.removeItem('climaview-test');
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 // O localStorage pode ter sido alterado ou vir de uma versão antiga do app, por isso conferimos
 // os campos antes de confiar neles.
 // Usado para a última cidade e para os favoritos.
@@ -43,11 +54,27 @@ function getSavedCity() {
   return isValidCity(city) ? city : null;
 }
 
-// Guardamos um só resultado por tipo, junto com as coordenadas, para nunca mostrar
-// o dado de uma cidade com o nome de outra.
+// Quantas cidades ficam guardadas para consultar sem internet. Um limite evita encher o armazenamento.
+const CACHE_MAX_CITIES = 10;
+
+function readCacheEntries(key) {
+  const saved = readStorage(key);
+  // A versão anterior do app guardava uma cidade só, sem lista.
+  const entries = Array.isArray(saved) ? saved : [saved];
+  return entries.filter(Boolean);
+}
+
+function isSamePlace(entry, city) {
+  return entry.latitude === city.latitude && entry.longitude === city.longitude;
+}
+
+// Cada resultado vai junto com as coordenadas, para nunca mostrar o dado de uma cidade
+// com o nome de outra. A mais recente fica na frente e a mais antiga sai primeiro.
 function saveCache(key, city, data) {
   const { latitude, longitude } = city;
-  writeStorage(key, { latitude, longitude, data, savedAt: Date.now() });
+  const others = readCacheEntries(key).filter((entry) => !isSamePlace(entry, city));
+  const entry = { latitude, longitude, data, savedAt: Date.now() };
+  writeStorage(key, [entry, ...others].slice(0, CACHE_MAX_CITIES));
 }
 
 // Um dado salvo incompleto (danificado ou de uma versão antiga do app) quebraria a renderização
@@ -69,8 +96,8 @@ function isAirData(data) {
 // Devolve { data, age } ou null se não houver dado utilizável para esta cidade.
 // isValid diz se o conteúdo salvo tem o formato esperado.
 function readCache(key, city, isValid) {
-  const entry = readStorage(key);
-  if (!entry || entry.latitude !== city.latitude || entry.longitude !== city.longitude) {
+  const entry = readCacheEntries(key).find((saved) => isSamePlace(saved, city));
+  if (!entry) {
     return null;
   }
 

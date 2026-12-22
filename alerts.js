@@ -15,6 +15,8 @@ const ALERT_COOLDOWN_MS = 3 * 60 * 60 * 1000;
 // Voltar para a aba várias vezes seguidas não deve gastar a cota da API.
 const ALERT_MIN_RECHECK_MS = 60 * 1000;
 
+const ALERTS_UNSUPPORTED_MESSAGE = 'Os alertas de chuva ainda não funcionam neste aparelho ou navegador.';
+
 // Uma entrada por cidade com alerta ligado. "armed" diz se o próximo período de chuva deve avisar.
 let alerts = [];
 
@@ -82,6 +84,13 @@ function updateCardAlertButton() {
   button.textContent = label;
   button.disabled = !supported;
   button.classList.toggle('is-on', supported && isOn);
+
+  // Um botão desativado sem motivo parece defeito, e a explicação das favoritas só aparece
+  // quando há alguma.
+  if (!supported) {
+    setText('card-alert-feedback', ALERTS_UNSUPPORTED_MESSAGE);
+    document.getElementById('card-alert-feedback').hidden = false;
+  }
 }
 
 // Muda os sinos no lugar, sem recriar a lista, para quem usa teclado não perder o foco.
@@ -104,7 +113,7 @@ function updateAlertsUI() {
   hint.hidden = favorites.length === 0;
   hint.textContent = supported
     ? `Toque no sino para ser avisado quando houver ${RAIN_ALERT_THRESHOLD}% ou mais de chance de chuva nas próximas ${RAIN_ALERT_WINDOW_HOURS} horas. Os alertas só funcionam com o app aberto.`
-    : 'Os alertas de chuva ainda não funcionam neste aparelho ou navegador.';
+    : ALERTS_UNSUPPORTED_MESSAGE;
 }
 
 // A resposta aparece perto de onde a pessoa tocou: junto das favoritas e, se a cidade for a
